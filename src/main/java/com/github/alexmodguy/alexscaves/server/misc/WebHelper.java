@@ -13,6 +13,9 @@ import java.nio.charset.StandardCharsets;
 
 public class WebHelper {
 
+    private static final int CONNECT_TIMEOUT_MILLIS = 5_000;
+    private static final int READ_TIMEOUT_MILLIS = 5_000;
+
     private WebHelper() {
     }
 
@@ -21,6 +24,8 @@ public class WebHelper {
         try {
             URL url = new URL(urlString);
             URLConnection connection = url.openConnection();
+            connection.setConnectTimeout(CONNECT_TIMEOUT_MILLIS);
+            connection.setReadTimeout(READ_TIMEOUT_MILLIS);
             InputStream stream = connection.getInputStream();
             InputStreamReader reader = new InputStreamReader(stream);
             return new BufferedReader(reader);
