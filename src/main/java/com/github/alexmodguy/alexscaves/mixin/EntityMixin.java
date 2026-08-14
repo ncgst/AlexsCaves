@@ -2,26 +2,24 @@ package com.github.alexmodguy.alexscaves.mixin;
 
 import com.github.alexmodguy.alexscaves.server.entity.util.MagnetUtil;
 import com.github.alexmodguy.alexscaves.server.entity.util.MagneticEntityAccessor;
+import com.github.alexmodguy.alexscaves.server.entity.util.MagneticEntityCapability;
+import com.github.alexmodguy.alexscaves.server.entity.util.MagneticEntityData;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.item.RainbounceBootsItem;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
-import com.github.alexthe666.citadel.CitadelConstants;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -31,10 +29,6 @@ import java.util.List;
 
 @Mixin(Entity.class)
 public abstract class EntityMixin implements MagneticEntityAccessor {
-
-    @Shadow
-    @Final
-    protected SynchedEntityData entityData;
 
     @Shadow
     protected abstract void playStepSound(BlockPos p_20135_, BlockState p_20136_);
@@ -68,10 +62,6 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
     @Shadow
     public abstract double getY();
 
-    private static final EntityDataAccessor<Float> MAGNET_DELTA_X = SynchedEntityData.defineId(Entity.class, EntityDataSerializers.FLOAT);
-    private static final EntityDataAccessor<Float> MAGNET_DELTA_Y = SynchedEntityData.defineId(Entity.class, EntityDataSerializers.FLOAT);
-    private static final EntityDataAccessor<Float> MAGNET_DELTA_Z = SynchedEntityData.defineId(Entity.class, EntityDataSerializers.FLOAT);
-    private static final EntityDataAccessor<Direction> MAGNET_ATTACHMENT_DIRECTION = SynchedEntityData.defineId(Entity.class, EntityDataSerializers.DIRECTION);
     private float attachChangeProgress = 0F;
     private float prevAttachChangeProgress = 0F;
     private Direction prevAttachDir = Direction.DOWN;
@@ -79,15 +69,6 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
 
     private BlockPos lastStepPos;
     private Vec3 lastBouncePos;
-
-    @Inject(at = @At("TAIL"), remap = CitadelConstants.REMAPREFS, method = "Lnet/minecraft/world/entity/Entity;<init>(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V")
-    private void citadel_registerData(CallbackInfo ci) {
-        entityData.define(MAGNET_DELTA_X, 0F);
-        entityData.define(MAGNET_DELTA_Y, 0F);
-        entityData.define(MAGNET_DELTA_Z, 0F);
-        entityData.define(MAGNET_ATTACHMENT_DIRECTION, Direction.DOWN);
-    }
-
 
     @Inject(
             method = {"Lnet/minecraft/world/entity/Entity;tick()V"},
@@ -117,18 +98,6 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
                 this.setMagneticAttachmentFace(Direction.DOWN);
                 this.refreshDimensions();
             }
-        }
-    }
-
-    @Inject(
-            method = {"Lnet/minecraft/world/entity/Entity;onSyncedDataUpdated(Lnet/minecraft/network/syncher/EntityDataAccessor;)V"},
-            remap = true,
-            at = @At(value = "TAIL")
-    )
-    public void ac_onSyncedDataUpdated(EntityDataAccessor<?> entityDataAccessor, CallbackInfo ci) {
-        if (MAGNET_ATTACHMENT_DIRECTION.equals(entityDataAccessor)) {
-            this.prevAttachChangeProgress = 0.0F;
-            this.attachChangeProgress = 0.0F;
         }
     }
 
@@ -223,7 +192,7 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
             at = @At(value = "HEAD")
     )
     public void ac_makeBoundingBox(CallbackInfoReturnable<AABB> cir) {
-        if (this.entityData.isDirty() && getMagneticAttachmentFace() != Direction.DOWN) {
+        if (getMagneticAttachmentFace() != Direction.DOWN) {
             cir.setReturnValue(MagnetUtil.rotateBoundingBox(dimensions, getMagneticAttachmentFace(), position));
         }
     }
@@ -258,22 +227,26 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
 
     @Override
     public float getMagneticDeltaX() {
-        return entityData.hasItem(MAGNET_DELTA_X) ? entityData.get(MAGNET_DELTA_X) : 0.0F;
+        MagneticEntityData data = alexscaves$getMagneticData();
+        return data == null ? 0.0F : data.getDeltaX();
     }
 
     @Override
     public float getMagneticDeltaY() {
-        return entityData.hasItem(MAGNET_DELTA_Y) ? entityData.get(MAGNET_DELTA_Y) : 0.0F;
+        MagneticEntityData data = alexscaves$getMagneticData();
+        return data == null ? 0.0F : data.getDeltaY();
     }
 
     @Override
     public float getMagneticDeltaZ() {
-        return entityData.hasItem(MAGNET_DELTA_Z) ? entityData.get(MAGNET_DELTA_Z) : 0.0F;
+        MagneticEntityData data = alexscaves$getMagneticData();
+        return data == null ? 0.0F : data.getDeltaZ();
     }
 
     @Override
     public Direction getMagneticAttachmentFace() {
-        return entityData.hasItem(MAGNET_ATTACHMENT_DIRECTION) ? entityData.get(MAGNET_ATTACHMENT_DIRECTION) : Direction.DOWN;
+        MagneticEntityData data = alexscaves$getMagneticData();
+        return data == null ? Direction.DOWN : data.getAttachmentDirection();
     }
 
     @Override
@@ -287,31 +260,50 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
     }
 
     @Override
-    public void setMagneticDeltaX(float f) {
-        if (entityData.hasItem(MAGNET_DELTA_X)) {
-            entityData.set(MAGNET_DELTA_X, f);
-        }
-    }
-
-    @Override
-    public void setMagneticDeltaY(float f) {
-        if (entityData.hasItem(MAGNET_DELTA_Y)) {
-            entityData.set(MAGNET_DELTA_Y, f);
-        }
-    }
-
-    @Override
-    public void setMagneticDeltaZ(float f) {
-        if (entityData.hasItem(MAGNET_DELTA_Z)) {
-            entityData.set(MAGNET_DELTA_Z, f);
+    public void setMagneticDelta(float x, float y, float z) {
+        MagneticEntityData data = alexscaves$getMagneticData();
+        if (data != null && data.setDelta(x, y, z)) {
+            MagneticEntityCapability.sync((Entity) (Object) this, data);
         }
     }
 
     @Override
     public void setMagneticAttachmentFace(Direction dir) {
-        if (entityData.hasItem(MAGNET_ATTACHMENT_DIRECTION)) {
-            entityData.set(MAGNET_ATTACHMENT_DIRECTION, dir);
+        MagneticEntityData data = alexscaves$getMagneticData();
+        if (data != null && data.setAttachmentDirection(dir)) {
+            alexscaves$resetAttachmentProgress();
+            MagneticEntityCapability.sync((Entity) (Object) this, data);
         }
+    }
+
+    @Override
+    public void applyMagneticSync(float x, float y, float z, Direction dir) {
+        MagneticEntityData data = alexscaves$getMagneticData();
+        if (data == null) {
+            return;
+        }
+        data.setDelta(x, y, z);
+        if (data.setAttachmentDirection(dir)) {
+            alexscaves$resetAttachmentProgress();
+            this.refreshDimensions();
+        }
+    }
+
+    @Override
+    public boolean consumeMagneticDirectionChanged() {
+        MagneticEntityData data = alexscaves$getMagneticData();
+        return data != null && data.consumeDirectionChanged();
+    }
+
+    @Unique
+    private MagneticEntityData alexscaves$getMagneticData() {
+        return MagneticEntityCapability.get((Entity) (Object) this);
+    }
+
+    @Unique
+    private void alexscaves$resetAttachmentProgress() {
+        this.prevAttachChangeProgress = 0.0F;
+        this.attachChangeProgress = 0.0F;
     }
 
     @Override

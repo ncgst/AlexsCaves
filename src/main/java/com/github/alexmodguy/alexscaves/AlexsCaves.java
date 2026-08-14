@@ -59,13 +59,14 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Mod(AlexsCaves.MODID)
 public class AlexsCaves {
     public static final String MODID = "alexscaves";
     public static final Logger LOGGER = LogUtils.getLogger();
     public static CommonProxy PROXY = DistExecutor.runForDist(() -> ClientProxy::new, () -> CommonProxy::new);
-    private static final String PROTOCOL_VERSION = Integer.toString(1);
+    private static final String PROTOCOL_VERSION = Integer.toString(2);
     private static final ResourceLocation PACKET_NETWORK_NAME = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "main_channel");
     public static final SimpleChannel NETWORK_WRAPPER = NetworkRegistry.ChannelBuilder
             .named(PACKET_NETWORK_NAME)
@@ -159,6 +160,7 @@ public class AlexsCaves {
         NETWORK_WRAPPER.registerMessage(packetsRegistered++, UpdateBossEruptionStatus.class, UpdateBossEruptionStatus::write, UpdateBossEruptionStatus::read, UpdateBossEruptionStatus::handle);
         NETWORK_WRAPPER.registerMessage(packetsRegistered++, UpdateBossBarMessage.class, UpdateBossBarMessage::write, UpdateBossBarMessage::read, UpdateBossBarMessage::handle);
         NETWORK_WRAPPER.registerMessage(packetsRegistered++, SundropRainbowMessage.class, SundropRainbowMessage::write, SundropRainbowMessage::read, SundropRainbowMessage::handle);
+        NETWORK_WRAPPER.registerMessage(packetsRegistered++, UpdateMagneticEntityMessage.class, UpdateMagneticEntityMessage::write, UpdateMagneticEntityMessage::read, UpdateMagneticEntityMessage::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         event.enqueueWork(() -> {
             ACSurfaceRules.setup();
             ACPlayerCapes.setup();
