@@ -17,13 +17,13 @@ public interface MagneticEntityAccessor {
 
     float getAttachmentProgress(float partialTicks);
 
-    void setMagneticDeltaX(float f);
-
-    void setMagneticDeltaY(float f);
-
-    void setMagneticDeltaZ(float f);
+    void setMagneticDelta(float x, float y, float z);
 
     void setMagneticAttachmentFace(Direction dir);
+
+    void applyMagneticSync(float x, float y, float z, Direction dir);
+
+    boolean consumeMagneticDirectionChanged();
 
     void postMagnetJump();
 

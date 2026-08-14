@@ -160,9 +160,7 @@ public class MagnetUtil {
 
     public static void setEntityMagneticDelta(Entity entity, Vec3 vec3) {
         if (entity instanceof MagneticEntityAccessor magnetic) {
-            magnetic.setMagneticDeltaX((float) vec3.x);
-            magnetic.setMagneticDeltaY((float) vec3.y);
-            magnetic.setMagneticDeltaZ((float) vec3.z);
+            magnetic.setMagneticDelta((float) vec3.x, (float) vec3.y, (float) vec3.z);
         }
     }
 
