@@ -21,13 +21,11 @@ apply plugin: 'org.parchmentmc.librarian.forgegradle'
 
 repositories {
     maven {
-        name = "CurseForge"
-        url = "https://minecraft.curseforge.com/api/maven/"
-    }
-    maven {
-        // location of a maven mirror for JEI files, as a fallback
-        name = "ModMaven"
-        url = "https://modmaven.dev"
+        name = "BlameJared"
+        url = "https://maven.blamejared.com"
+        content {
+            includeGroup "mezz.jei"
+        }
     }
     maven {
         name = "CurseMaven"
@@ -160,5 +158,3 @@ publishing {
         }
     }
 }
-
-
